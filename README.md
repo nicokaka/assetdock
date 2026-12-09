@@ -1,3 +1,8 @@
+<a name="en"></a>
+<div align="right">
+  <strong>🇺🇸 English</strong> · <a href="#pt-br">🇧🇷 Português</a>
+</div>
+
 <div align="center">
 
 # AssetDock
@@ -93,8 +98,12 @@ flowchart LR
 
 ---
 
-<details>
-<summary><strong>Versão em Português (PT-BR)</strong></summary>
+<a name="pt-br"></a>
+<div align="right">
+  <a href="#en">🇺🇸 English</a> · <strong>🇧🇷 Português</strong>
+</div>
+
+## 🇧🇷 Português (PT-BR)
 
 ### Visão Geral
 
@@ -107,5 +116,3 @@ O **AssetDock** é uma plataforma multi-tenant de **Gestão de Ativos de TI (ITA
 - **RBAC em 5 Papéis:** `SUPER_ADMIN`, `ORG_ADMIN`, `ASSET_MANAGER`, `AUDITOR` e `VIEWER`, validados no servidor.
 - **Auditoria & Resiliência:** bloqueio por falhas de login, rate limiting por endpoint, tratamento padronizado via **RFC 9457** e migrações **Flyway** em **PostgreSQL 17**.
 - **Qualidade & Testes:** suíte de integração com **Testcontainers** (PostgreSQL real) no backend e testes E2E com **Playwright** no frontend.
-
-</details>
