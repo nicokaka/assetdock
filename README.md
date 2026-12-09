@@ -1,211 +1,111 @@
-🛡️ Portfolio showcase for AssetDock: A secure-by-design, multi-tenant IT Asset Management (ITAM) platform built with Spring Boot and React.
+<div align="center">
+
 # AssetDock
 
-A multi-tenant IT asset management platform built to track hardware, manage assignments, and maintain audit trails across organizations.
+**Security-First, Multi-Tenant IT Asset Management (ITAM) Platform**
 
-I built this because most ITAM tools I encountered during security work were either bloated enterprise software or glorified spreadsheets. Neither option gave me what I actually needed: a clean way to know where every laptop, server, and access badge is at any given moment — and who touched it last.
+`Java 21` · `Spring Boot 3.5` · `React 19` · `TypeScript 5.9` · `PostgreSQL 17` · `Playwright`
 
-AssetDock is a full-stack web application with a Java/Spring Boot API and a React frontend, deployed to production with CI/CD. It handles the entire asset lifecycle from procurement to retirement, with proper role-based access control and a complete audit log.
+[Backend Repository (`assetdock-api`)](https://github.com/nicokaka/assetdock-api) · [Frontend Repository (`assetdock-web`)](https://github.com/nicokaka/assetdock-web) · [Live Application](https://assetdock-web.vercel.app)
 
----
-
-## Screenshots
-
-> **How to capture these screenshots:**
->
-> 1. Open the app in Chrome at your deployed Vercel URL
-> 2. Use DevTools → Toggle Device Toolbar (Ctrl+Shift+M) → set viewport to **1440×900**
-> 3. Right-click → "Capture screenshot" for each view
-> 4. Save them inside a `docs/screenshots/` folder in this repo
-> 5. Rename each file to match the references below
-
-<!-- LOGIN -->
-### Authentication
-
-![Login screen](docs/screenshots/login.png)
-
-*Cookie-based session authentication with CSRF protection. No JWT in localStorage — sessions are managed server-side with HttpOnly cookies.*
+</div>
 
 ---
 
-<!-- DASHBOARD / OVERVIEW -->
-### Dashboard
-
-![Dashboard overview](docs/screenshots/dashboard.png)
-
-*Organization-scoped overview. Each tenant sees only their own data.*
+> **Portfolio Hub Repository:** This repository serves as the unified architectural overview connecting the open-source backend ([`assetdock-api`](https://github.com/nicokaka/assetdock-api)) and frontend ([`assetdock-web`](https://github.com/nicokaka/assetdock-web)) repositories.
 
 ---
 
-<!-- ASSET LIST -->
-### Asset Registry
+## Why AssetDock Exists
 
-![Asset list](docs/screenshots/asset-list.png)
+IT asset management tools generally fall into two extremes: bloated legacy enterprise suites or fragile spreadsheets with no access control or auditability. Neither provides a fast, verifiable answer to the operational questions that matter during daily IT support and security audits: **who currently holds which hardware, when custody changed, and who authorized the transition.**
 
-*Filterable asset inventory with status badges (Active, In Stock, Maintenance, Retired, Lost). Supports bulk CSV import for onboarding existing inventories.*
-
----
-
-<!-- ASSET DETAIL -->
-### Asset Detail & Lifecycle
-
-![Asset detail](docs/screenshots/asset-detail.png)
-
-*Full asset lifecycle management — status transitions, assignment history, and archival workflow with confirmation dialogs.*
-
----
-
-<!-- AUDIT LOG -->
-### Audit Trail
-
-![Audit logs](docs/screenshots/audit-logs.png)
-
-*Every mutation is recorded: who did what, when, and to which resource. This is the piece that matters most for compliance and incident response.*
-
----
-
-<!-- USER MANAGEMENT -->
-### User & Role Management
-
-![User management](docs/screenshots/users.png)
-
-*Role-based access control with five levels: Super Admin, Org Admin, Asset Manager, Auditor, and Viewer. Status management (Active / Inactive / Locked) for access control.*
-
----
-
-## Why This Exists
-
-Asset visibility is the first control in almost every security framework — CIS Control 1, NIST SP 800-53 CM-8, ISO 27001 A.8. You cannot protect what you cannot see and cannot account for.
-
-I built AssetDock to solve that problem in a way that is practical for mid-size teams: straightforward to deploy, simple to operate, and designed with security principles from day one rather than bolted on afterwards.
-
-It is also a reflection of how I think about software: pick the right constraints, build within them, ship something real.
+AssetDock bridges IT operations and Application Security — built from day one around strict tenant isolation, least-privilege RBAC, CSRF-protected browser sessions, and immutable audit logging.
 
 ---
 
 ## Architecture
 
-```
-┌─────────────┐        HTTPS         ┌──────────────┐       JDBC       ┌────────────┐
-│   Browser    │ ◄──────────────────► │  Spring Boot │ ◄──────────────► │ PostgreSQL │
-│  (React SPA) │   Cookie Sessions   │   REST API   │    Flyway Mgmt   │            │
-│   Vercel     │   + CSRF Tokens     │   Railway    │                  │  Railway   │
-└─────────────┘                      └──────────────┘                  └────────────┘
-```
+```mermaid
+flowchart LR
+    subgraph Client ["AssetDock Web (React 19 + TypeScript + Vite 8)"]
+        UI["Feature Modules\nAssets, Users, Assignments, Imports, Audit"]
+        QC["TanStack Query Cache"]
+        HTTP["HTTP Interceptor\nCookie Session + X-CSRF-Token"]
+        UI --> QC --> HTTP
+    end
 
-### Backend — `assetdock-api`
+    subgraph API ["AssetDock API (Java 21 + Spring Boot 3.5)"]
+        SEC["Spring Security FilterChain\nSession/CSRF + M2M JWT + Rate Limiter"]
+        DOM["8 Bounded Contexts\nAuth, Org, User, Catalog, Asset, Assignment, Importer, Audit"]
+        SEC --> DOM
+    end
 
-| Concern | Implementation |
-|---|---|
-| Runtime | Java 21, Spring Boot 3 |
-| Auth | Cookie-based sessions, CSRF double-submit, HMAC-signed tokens |
-| Multi-tenancy | Row-level organization scoping, enforced at the service layer |
-| Database | PostgreSQL 16, managed migrations via Flyway |
-| Testing | 27 test files, 18 integration tests using Testcontainers (real PostgreSQL) |
-| Deploy | Railway, auto-deploy on push to `main` |
+    subgraph Data ["Persistence & Assurance"]
+        DB[("PostgreSQL 17\nFlyway Migrations + Audit Logs")]
+        TC["JUnit 5 + Testcontainers\n& Playwright E2E"]
+    end
 
-### Frontend — `assetdock-web`
-
-| Concern | Implementation |
-|---|---|
-| Stack | React 19, TypeScript, Vite |
-| Routing/State | React Router 7, TanStack Query 5 |
-| Styling | Tailwind CSS 4, custom design system built on Radix primitives |
-| Validation | Zod schemas, React Hook Form |
-| E2E | Playwright smoke tests |
-| Deploy | Vercel, auto-deploy on push to `main` |
-
-### Key Technical Decisions
-
-**Cookie sessions over JWT.** The frontend is a single-domain SPA — there is no cross-origin token exchange to justify JWT complexity. HttpOnly cookies with CSRF double-submit give better security properties for this use case, with less surface area for XSS-based token theft.
-
-**Testcontainers over H2.** Integration tests run against real PostgreSQL instances spun up in Docker. H2 syntax differences cause false positives and miss real bugs. The CI pipeline takes a bit longer, but the tests actually mean something.
-
-**Feature-first project structure.** Both repos organize code by domain (assets, users, assignments, audit) rather than by technical layer. This keeps related code together and makes the codebase navigable without a tutorial.
-
-**No ORM magic.** The API uses Spring Data JPA for basic CRUD but avoids complex entity graphs, lazy loading traps, and N+1 patterns. Queries that need to perform are written explicitly.
-
----
-
-## Security Design
-
-Since this is an asset management tool — and since security is the field I work in — I took the security layer seriously rather than treating it as an afterthought:
-
-- **Session management**: Server-side sessions with HttpOnly, Secure, SameSite cookies. No tokens in localStorage or sessionStorage.
-- **CSRF protection**: Double-submit cookie pattern validated on every state-changing request (POST, PUT, PATCH, DELETE).
-- **Multi-tenant isolation**: Organization-scoped queries enforced at the service layer. A user in Org A cannot access, modify, or even discover resources belonging to Org B.
-- **Rate limiting**: Configurable per-endpoint throttling to mitigate brute-force and abuse.
-- **Audit logging**: Immutable event log capturing every significant operation with actor identity, timestamp, and affected resource.
-- **Role-based access**: Five-tier RBAC model (Super Admin → Viewer) enforced server-side. The frontend hides UI elements, but the API rejects unauthorized requests regardless.
-- **Input validation**: Strict deserialization (`fail-on-unknown-properties`), Zod schemas on the frontend, Bean Validation on the backend. Unknown fields are rejected, not silently ignored.
-- **Error handling**: RFC 7807 Problem Details for API errors. No stack traces leak to clients.
-
----
-
-## Running Locally
-
-### Prerequisites
-
-- Java 21
-- Node.js 20+
-- Docker (for Testcontainers and local PostgreSQL)
-- PostgreSQL 16 (or use the Docker Compose file)
-
-### Backend
-
-```bash
-cd assetdock-api
-cp .env.example .env          # Configure database credentials
-./gradlew bootRun
-```
-
-The API starts at `http://localhost:8080`.
-
-### Frontend
-
-```bash
-cd assetdock-web
-cp .env.example .env          # Set VITE_API_URL=http://localhost:8080
-npm install
-npm run dev
-```
-
-The app starts at `http://localhost:5173`. The Vite dev server proxies `/api` requests to the backend.
-
-### Tests
-
-```bash
-# Backend integration tests (requires Docker)
-cd assetdock-api
-./gradlew test
-
-# Frontend E2E (requires both services running)
-cd assetdock-web
-npx playwright test
+    HTTP -->|"HTTPS"| SEC
+    DOM -->|"Tenant-Scoped Queries"| DB
+    TC -.->|"Verifies"| API
+    TC -.->|"Verifies"| Client
 ```
 
 ---
 
-## Status
+## Security & Multi-Tenancy Model
 
-This is an MVP — complete and deployed, not a work in progress. The core workflows (asset CRUD, assignments, user management, audit) are functional and tested. There is no fake data, no placeholder pages, and no TODO comments pretending to be features.
+### Authentication Flows
 
-Things I would add next if this were a product with users:
-- Asset tagging via QR/barcode scanning
-- Scheduled compliance reports (PDF export)
-- Integration with identity providers (SAML/OIDC)
-- Dashboard with asset distribution metrics
+| Client Type | Mechanism | Security Properties |
+| :--- | :--- | :--- |
+| **Web Workspace (Default)** | Server-side session cookie + CSRF token | `HttpOnly` session cookie (`assetdock_session`) paired with `X-CSRF-Token` header validation on state-changing requests. Zero tokens in `localStorage`. |
+| **Machine-to-Machine (API)** | Signed JWT (`HMAC / HS256`) | `Authorization: Bearer <token>` scoped strictly to the caller's `organization_id`. |
+
+### Five-Tier RBAC Matrix
+
+| Role | Scope | Permissions |
+| :--- | :--- | :--- |
+| `SUPER_ADMIN` | Global | System-wide oversight and cross-tenant administration |
+| `ORG_ADMIN` | Tenant | Manage users, roles, assets, and catalogs within the organization |
+| `ASSET_MANAGER` | Tenant | Full asset lifecycle CRUD, check-in/check-out assignments, bulk CSV imports |
+| `AUDITOR` | Tenant | Read-only access to immutable `audit_logs` and compliance history |
+| `VIEWER` | Tenant | Read-only access to assets and reference catalogs |
+
+### Implemented Hardening Controls
+
+- **Shared-Schema Tenant Isolation:** Every business query and mutation is scoped by `organization_id` at the service layer; cross-tenant reads and writes are rejected regardless of client payload.
+- **Abuse & Brute-Force Mitigation:** Failed-login tracking with account lockout, endpoint throttling, bounded queries, and strict CSV import validation (size, line count, and per-row error reporting).
+- **Immutable Audit Trail:** Auth events, role changes, asset lifecycle transitions (`IN_STOCK`, `RETIRED`, `LOST`), assignments, and bulk imports are recorded with `organizationId`, `actorId`, `eventType`, and `timestamp`.
+- **Sanitized Error Contract:** Standardized API errors follow **RFC 9457 (Problem Details)** without exposing stack traces or internal schema details.
+- **Security Assurance Docs:** Threat model, trust boundaries, abuse cases, and ADRs maintained directly inside [`assetdock-api/docs/security/`](https://github.com/nicokaka/assetdock-api/tree/main/docs).
 
 ---
 
-## About
+## Repositories & Stack
 
-Built by **Nicolas** — a CompTIA Security+ certified IT professional with 5 years of infrastructure and support experience. I build secure, practical software to solve real-world problems.
-
-This project reflects the overlap between those two worlds: you cannot build effective security operations without knowing what you are protecting, and you cannot build reliable software without thinking about how it will be attacked.
-
-If you want to talk about the code, the architecture decisions, or anything related to AppSec and ITAM, feel free to reach out.
+| Component | Repository | Key Stack |
+| :--- | :--- | :--- |
+| **Backend API** | [`nicokaka/assetdock-api`](https://github.com/nicokaka/assetdock-api) | Java 21, Spring Boot 3.5, Spring Security, PostgreSQL 17, Flyway, OpenAPI, JUnit 5 + Testcontainers |
+| **Web Frontend** | [`nicokaka/assetdock-web`](https://github.com/nicokaka/assetdock-web) | React 19, TypeScript 5.9, Vite 8, Tailwind CSS 4, TanStack Query, Playwright E2E, EN/PT-BR i18n |
+| **Live Demo** | [`assetdock-web.vercel.app`](https://assetdock-web.vercel.app) | Production deployment on Vercel |
 
 ---
 
-*The source code for the API and frontend lives in private repositories. This repo serves as documentation and portfolio reference.*
+<details>
+<summary><strong>Versão em Português (PT-BR)</strong></summary>
+
+### Visão Geral
+
+O **AssetDock** é uma plataforma multi-tenant de **Gestão de Ativos de TI (ITAM)** desenhada com foco em **AppSec desde a arquitetura**. Em vez de planilhas frágeis ou sistemas inchados, entrega controle completo de ciclo de vida de equipamentos, custódia (check-in/check-out), importação em lote via CSV e trilha de auditoria imutável.
+
+### Principais Pilares Técnicos
+
+- **Isolamento Multi-Tenant:** todas as consultas e mutações filtram por `organization_id` na camada de serviço, impedindo acesso entre organizações.
+- **Autenticação Dupla:** sessões via cookies `HttpOnly` com proteção anti-CSRF (`X-CSRF-Token`) para a SPA web e JWT (`HS256`) para integrações máquina-a-máquina.
+- **RBAC em 5 Papéis:** `SUPER_ADMIN`, `ORG_ADMIN`, `ASSET_MANAGER`, `AUDITOR` e `VIEWER`, validados no servidor.
+- **Auditoria & Resiliência:** bloqueio por falhas de login, rate limiting por endpoint, tratamento padronizado via **RFC 9457** e migrações **Flyway** em **PostgreSQL 17**.
+- **Qualidade & Testes:** suíte de integração com **Testcontainers** (PostgreSQL real) no backend e testes E2E com **Playwright** no frontend.
+
+</details>
